@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> MessOS — Hostel Mess Management System</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            amberwarm: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 sm:h-18 gap-3">
+        
+        <!-- Brand Logo & Hostel Info -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center text-white shadow-md shadow-brand-600/20">
+              <i data-lucide="utensils" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 tracking-tight"> MessOS</h1>
+                <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
+                  Block A & B Hostel
+                </span>
+              </div>
+              <p class="text-xs text-slate-500" id="header-subtitle">Student Portal • Aarav Sharma (Room 204-B)</p>
+            </div>
+          </div>
+
+          <!-- Reset Demo Data Button (Mobile visible) -->
+          <button onclick="resetDemoData()" title="Reset Demo Data" class="sm:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Role Switcher & Actions -->
+        <div class="flex items-center justify-between sm:justify-end gap-3">
+          <!-- Student Dietary Preference Pill (Visible in Student View) -->
+          <div id="student-diet-switcher" class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+            <button id="diet-veg-btn" onclick="setDietaryPreference('veg')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-emerald-700 shadow-xs">
+              <span class="w-3 h-3 rounded-xs border border-emerald-600 flex items-center justify-center shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span></span>
+              <span>Pure Veg</span>
+            </button>
+            <button id="diet-nonveg-btn" onclick="setDietaryPreference('non-veg')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+              <span class="w-3 h-3 rounded-xs border border-rose-600 flex items-center justify-center shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span></span>
+              <span>Non-Veg</span>
+            </button>
+          </div>
+
+          <!-- Role Switcher Pill -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-full sm:w-auto">
+            <button id="role-student-btn" onclick="switchRole('student')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-700 shadow-xs">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+              <span>Student View</span>
+            </button>
+            <button id="role-admin-btn" onclick="switchRole('admin')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Mess Manager</span>
+            </button>
+          </div>
+
+          <!-- Reset Button (Desktop) -->
+          <button onclick="resetDemoData()" title="Reset Demo Data to Defaults" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Top KPI / Dashboard Overview Cards -->
+    <section aria-label="Dashboard Overview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400" id="kpi-1-label">Today's Meal Status</p>
+            <h2 class="mt-1.5 text-2xl font-display font-bold text-slate-900" id="kpi-1-value">4 / 4 Active</h2>
+            <p class="mt-1 text-xs text-brand-600 font-medium flex items-center gap-1" id="kpi-1-sub">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> All meals opted in today
+            </p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-brand-50 text-brand-600">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400" id="kpi-2-label">Estimated Monthly Bill</p>
+            <h2 class="mt-1.5 text-2xl font-display font-bold text-slate-900" id="kpi-2-value">₹3,420</h2>
+            <p class="mt-1 text-xs text-amberwarm-600 font-medium flex items-center gap-1" id="kpi-2-sub">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ₹280 rebate saved
+            </p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amberwarm-50 text-amberwarm-600">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400" id="kpi-3-label">Kitchen Headcount (Dinner)</p>
+            <h2 class="mt-1.5 text-2xl font-display font-bold text-slate-900" id="kpi-3-value">218 / 240</h2>
+            <p class="mt-1 text-xs text-slate-500 font-medium flex items-center gap-1" id="kpi-3-sub">
+              <i data-lucide="leaf" class="w-3.5 h-3.5 text-brand-600"></i> 22 opt-outs (Zero waste)
+            </p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400" id="kpi-4-label">Mess Hygiene & Rating</p>
+            <h2 class="mt-1.5 text-2xl font-display font-bold text-slate-900" id="kpi-4-value">4.4 ★</h2>
+            <p class="mt-1 text-xs text-slate-500 font-medium flex items-center gap-1" id="kpi-4-sub">
+              Based on <span id="feedback-count-badge">4</span> student reviews
+            </p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Feature Navigation Tabs -->
+    <nav aria-label="Mess Management Modules" class="flex overflow-x-auto pb-1 gap-2 border-b border-slate-200 no-scrollbar">
+      <button onclick="switchTab('menu')" id="tab-btn-menu" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-brand-600 text-brand-700 bg-white whitespace-nowrap transition">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>Weekly Mess Menu</span>
+      </button>
+      <button onclick="switchTab('attendance')" id="tab-btn-attendance" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
+        <i data-lucide="calendar-off" class="w-4 h-4"></i>
+        <span id="tab-label-attendance">Meal Opt-Out & Attendance</span>
+      </button>
+      <button onclick="switchTab('billing')" id="tab-btn-billing" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span id="tab-label-billing">Billing & Rebate</span>
+      </button>
+      <button onclick="switchTab('feedback')" id="tab-btn-feedback" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
+        <i data-lucide="message-square-heart" class="w-4 h-4"></i>
+        <span>Feedback & Quality</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         TAB 1: WEEKLY MESS MENU
+    ====================================================================== -->
+    <section id="tab-panel-menu" class="space-y-6">
+      <!-- Day Selector & Admin Controls -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0" id="day-selector-pills">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Menu Dietary Filter Pills -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80" id="menu-diet-filter-group">
+            <button onclick="setMenuFilter('all')" data-filter="all" class="menu-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">
+              All Meals
+            </button>
+            <button onclick="setMenuFilter('veg')" data-filter="veg" class="menu-filter-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              <span class="w-2.5 h-2.5 rounded-xs border border-emerald-600 flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span></span>
+              Veg Only
+            </button>
+            <button onclick="setMenuFilter('non-veg')" data-filter="non-veg" class="menu-filter-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              <span class="w-2.5 h-2.5 rounded-xs border border-rose-600 flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span></span>
+              Non-Veg Specials
+            </button>
+          </div>
+
+          <!-- Admin Edit Menu Button (Visible in Admin Mode) -->
+          <button id="admin-edit-menu-btn" onclick="openEditMenuModal()" class="hidden items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+            <span>Edit Selected Day Menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Meal Cards Grid for Selected Day -->
+      <div id="menu-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: MEAL ATTENDANCE & OPT-OUT (STUDENT) / HEADCOUNT PREP (ADMIN)
+    ====================================================================== -->
+    <section id="tab-panel-attendance" class="hidden space-y-6">
+      
+      <!-- STUDENT PORTAL VIEW FOR ATTENDANCE -->
+      <div id="student-attendance-view" class="space-y-6">
+        <div class="bg-gradient-to-r from-brand-800 to-brand-700 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-brand-100 text-xs font-medium">
+              <i data-lucide="sprout" class="w-3.5 h-3.5"></i> Zero Food Waste Initiative
+            </div>
+            <h3 class="font-display font-bold text-lg sm:text-xl">Skipping a meal or choosing Non-Veg? Inform the kitchen ahead!</h3>
+            <p class="text-xs sm:text-sm text-brand-100 max-w-xl">
+              Opt-out or switch between Veg & Non-Veg at least <strong>12 hours before meal time</strong> so our chefs prepare exact plate counts.
+            </p>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs border border-white/20 rounded-xl p-4 shrink-0 text-right space-y-1.5">
+            <div class="flex items-center justify-end gap-2">
+              <span class="text-xs text-brand-100">Active Diet Plan:</span>
+              <span id="attendance-diet-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white text-emerald-800 text-xs font-bold">
+                Pure Veg
+              </span>
+            </div>
+            <p class="text-xs text-brand-100 uppercase tracking-wider font-semibold">Rebate Rates / Meal</p>
+            <p class="text-sm font-semibold">Breakfast: ₹35 • Lunch: ₹55</p>
+            <p class="text-sm font-semibold">Snacks: ₹20 • Dinner: ₹55</p>
+          </div>
+        </div>
+
+        <!-- Upcoming 5 Days Toggle Matrix -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-lg text-slate-900">Upcoming Meal Schedule (Next 5 Days)</h3>
+              <p class="text-xs text-slate-500">Toggle switches OFF to opt-out of a meal. Changes sync live with kitchen preparation counts.</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amberwarm-50 text-amberwarm-600 border border-amberwarm-100">
+              <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+              Total Skipped Rebate: <span id="attendance-total-rebate" class="font-bold">₹280</span>
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 px-5">Date & Day</th>
+                  <th class="py-3.5 px-4 text-center">Breakfast (₹35)</th>
+                  <th class="py-3.5 px-4 text-center">Lunch (₹55)</th>
+                  <th class="py-3.5 px-4 text-center">Snacks (₹20)</th>
+                  <th class="py-3.5 px-4 text-center">Dinner (₹55)</th>
+                  <th class="py-3.5 px-5 text-right">Daily Status</th>
+                </tr>
+              </thead>
+              <tbody id="student-attendance-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN PORTAL VIEW FOR KITCHEN HEADCOUNT -->
+      <div id="admin-attendance-view" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md mb-1.5">
+                <i data-lucide="chef-hat" class="w-3.5 h-3.5"></i> Live Kitchen Demand Forecast
+              </span>
+              <h3 class="font-display font-bold text-xl text-slate-900">Expected Student Headcount & Ration Planning</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Total Hostel Strength: <strong>240 Students</strong>. Live adjustments reflect student opt-outs.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="admin-prep-date" class="text-xs font-semibold text-slate-600">Select Date:</label>
+              <select id="admin-prep-date" onchange="renderAdminHeadcount()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <!-- Populated via JS -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Headcount Cards for Selected Date -->
+          <div id="admin-headcount-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: BILLING & REBATE CALCULATOR
+    ====================================================================== -->
+    <section id="tab-panel-billing" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Itemized Monthly Bill Summary -->
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900">Monthly Mess Statement — November</h3>
+            <p class="text-xs text-slate-500">Student ID: HOSTEL-2026-204B • Plan: Standard Full-Board</p>
+          </div>
+          <span id="bill-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amberwarm-50 text-amberwarm-600 border border-amberwarm-200 self-start sm:self-auto">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Payment Pending
+          </span>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between py-2 border-b border-slate-100">
+            <div>
+              <p class="font-medium text-slate-800">Base Monthly Mess Subscription (30 Days)</p>
+              <p class="text-xs text-slate-400">Covers Breakfast, Lunch, Evening Snacks & Dinner</p>
+            </div>
+            <span class="font-semibold text-slate-900">₹3,600.00</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-100">
+            <div>
+              <p class="font-medium text-slate-800">Kitchen Establishment & Hygiene Charge</p>
+              <p class="text-xs text-slate-400">Fixed monthly maintenance & RO water supply</p>
+            </div>
+            <span class="font-semibold text-slate-900">₹250.00</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-100">
+            <div>
+              <p class="font-medium text-slate-800">Extra Mess Coupon Items</p>
+              <p class="text-xs text-slate-400" id="bill-extras-desc">Special Paneer / Chicken Bowl, Badam Milk</p>
+            </div>
+            <span class="font-semibold text-slate-900" id="bill-extras-amount">+ ₹220.00</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-100 text-brand-700">
+            <div>
+              <p class="font-semibold flex items-center gap-1.5">
+                <i data-lucide="badge-percent" class="w-4 h-4"></i> Skipped Meal Rebate Deduction
+              </p>
+              <p class="text-xs text-brand-600/80">Auto-calculated from your Meal Opt-Out schedule</p>
+            </div>
+            <span class="font-bold" id="bill-rebate-amount">- ₹280.00</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Net Payable Amount</p>
+            <p class="text-3xl font-display font-extrabold mt-0.5" id="bill-net-total">₹3,790.00</p>
+          </div>
+          <button id="toggle-pay-btn" onclick="toggleBillPayment()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            <span>Mark as Paid</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Extra Items Quick Add Simulator -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-900">Extra Mess Coupons</h3>
+            <p class="text-xs text-slate-500">Add or adjust extra items taken at the mess counter.</p>
+          </div>
+
+          <div class="space-y-3" id="extra-items-list">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>Updates net bill automatically</span>
+          <button onclick="resetExtras()" class="text-brand-600 font-semibold hover:underline">Reset Extras</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 4: STUDENT FEEDBACK & HYGIENE LOG
+    ====================================================================== -->
+    <section id="tab-panel-feedback" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Submit Feedback Form -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4 h-fit">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Rate Today's Meal</h3>
+          <p class="text-xs text-slate-500">Help us improve food taste, portion size, and dining hygiene.</p>
+        </div>
+
+        <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Meal</label>
+            <select id="fb-meal" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch" selected>Lunch</option>
+              <option value="Evening Snacks">Evening Snacks</option>
+              <option value="Dinner">Dinner</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Overall Rating</label>
+            <div class="flex items-center gap-2" id="star-rating-group">
+              <button type="button" onclick="setRating(1)" data-val="1" class="star-btn p-2 rounded-lg border border-slate-200 text-amber-400 hover:bg-amber-50 transition"><i data-lucide="star" class="w-5 h-5 fill-amber-400"></i></button>
+              <button type="button" onclick="setRating(2)" data-val="2" class="star-btn p-2 rounded-lg border border-slate-200 text-amber-400 hover:bg-amber-50 transition"><i data-lucide="star" class="w-5 h-5 fill-amber-400"></i></button>
+              <button type="button" onclick="setRating(3)" data-val="3" class="star-btn p-2 rounded-lg border border-slate-200 text-amber-400 hover:bg-amber-50 transition"><i data-lucide="star" class="w-5 h-5 fill-amber-400"></i></button>
+              <button type="button" onclick="setRating(4)" data-val="4" class="star-btn p-2 rounded-lg border border-slate-200 text-amber-400 hover:bg-amber-50 transition"><i data-lucide="star" class="w-5 h-5 fill-amber-400"></i></button>
+              <button type="button" onclick="setRating(5)" data-val="5" class="star-btn p-2 rounded-lg border border-slate-200 text-slate-300 hover:bg-amber-50 transition"><i data-lucide="star" class="w-5 h-5"></i></button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Highlight Category</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="selectFbTag(this, 'Taste & Spice')" class="fb-tag-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-600 bg-brand-50 text-brand-700 transition">Taste & Spice</button>
+              <button type="button" onclick="selectFbTag(this, 'Hygiene & Cleanliness')" class="fb-tag-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Hygiene & Cleanliness</button>
+              <button type="button" onclick="selectFbTag(this, 'Portion Quantity')" class="fb-tag-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Portion Quantity</button>
+              <button type="button" onclick="selectFbTag(this, 'Menu Suggestion')" class="fb-tag-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Menu Suggestion</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="fb-comment" class="block text-xs font-semibold text-slate-700 mb-1.5">Comments / Suggestions</label>
+            <textarea id="fb-comment" rows="3" required placeholder="Share your thoughts on today's food quality or suggest a dish..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-xs transition flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Submit Review</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Recent Student Feedback Feed -->
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-900">Recent Student Reviews</h3>
+            <p class="text-xs text-slate-500">Live feed visible to both Hostel Students & Mess Committee</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700" id="avg-rating-pill">Avg: 4.4 / 5.0</span>
+        </div>
+
+        <div id="feedback-list" class="space-y-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       ADMIN MODAL: EDIT DAY MENU (VEG & NON-VEG FIELDS)
+  ====================================================================== -->
+  <div id="edit-menu-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-xl overflow-hidden my-8">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900" id="modal-menu-title">Edit Monday Menu</h3>
+          <p class="text-xs text-slate-500">Configure Standard/Veg dishes and optional Non-Veg Specials for each meal</p>
+        </div>
+        <button onclick="closeEditMenuModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveEditedMenu(event)" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <!-- Breakfast -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Breakfast (07:30 AM – 09:30 AM)</label>
+            <select id="edit-breakfast-type" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700">
+              <option value="veg">Pure Veg Only</option>
+              <option value="both">Both Veg & Non-Veg</option>
+              <option value="non-veg">Non-Veg Special</option>
+            </select>
+          </div>
+          <input type="text" id="edit-breakfast-veg" required placeholder="Standard / Veg Dish" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input type="text" id="edit-breakfast-nonveg" placeholder="Optional Non-Veg Alternative (e.g., Boiled Eggs / Omelette)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <!-- Lunch -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Lunch (12:30 PM – 02:30 PM)</label>
+            <select id="edit-lunch-type" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700">
+              <option value="veg">Pure Veg Only</option>
+              <option value="both">Both Veg & Non-Veg</option>
+              <option value="non-veg">Non-Veg Special</option>
+            </select>
+          </div>
+          <input type="text" id="edit-lunch-veg" required placeholder="Standard / Veg Dish" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input type="text" id="edit-lunch-nonveg" placeholder="Optional Non-Veg Alternative (e.g., Fish Curry / Chicken Masala)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <!-- Evening Snacks -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Evening Snacks (05:00 PM – 06:00 PM)</label>
+            <select id="edit-snacks-type" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700">
+              <option value="veg">Pure Veg Only</option>
+              <option value="both">Both Veg & Non-Veg</option>
+              <option value="non-veg">Non-Veg Special</option>
+            </select>
+          </div>
+          <input type="text" id="edit-snacks-veg" required placeholder="Standard / Veg Dish" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input type="text" id="edit-snacks-nonveg" placeholder="Optional Non-Veg Alternative (e.g., Chicken Cutlet / Egg Puff)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <!-- Dinner -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Dinner (08:00 PM – 09:45 PM)</label>
+            <select id="edit-dinner-type" class="text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700">
+              <option value="veg">Pure Veg Only</option>
+              <option value="both">Both Veg & Non-Veg</option>
+              <option value="non-veg">Non-Veg Special</option>
+            </select>
+          </div>
+          <input type="text" id="edit-dinner-veg" required placeholder="Standard / Veg Dish" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input type="text" id="edit-dinner-nonveg" placeholder="Optional Non-Veg Alternative (e.g., Butter Chicken / Egg Curry)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeEditMenuModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition">Save Menu Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT (MODULAR STATE & RENDER LOGIC)
+  ====================================================================== -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
